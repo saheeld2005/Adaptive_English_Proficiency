@@ -1,17 +1,17 @@
 # LinguaPro — Testing
 
-LinguaPro has **89 automated tests** at three levels, plus a short manual checklist for
+LinguaPro has **99 automated tests** at three levels, plus a short manual checklist for
 the things software can't check by itself (a real microphone, real speakers, a real
 phone, the live deployment).
 
 | Level | Tool | Tests | What it proves |
 |---|---|---|---|
 | Unit | Node's built-in test runner | 9 | The grading, spaced-repetition, streak, XP and achievement rules are correct |
-| API (integration) | Node's test runner + a real PostgreSQL test database | 42 | Every endpoint works end to end over HTTP, including security rules |
-| Frontend (component) | Vitest + React Testing Library | 38 | Pages and components behave correctly when a user clicks and types |
-| **Total** | | **89** | |
+| API (integration) | Node's test runner + a real PostgreSQL test database | 50 | Every endpoint works end to end over HTTP, including security rules |
+| Frontend (component) | Vitest + React Testing Library | 40 | Pages and components behave correctly when a user clicks and types |
+| **Total** | | **99** | |
 
-All 89 pass. They also run automatically on every push through GitHub Actions
+All 99 pass. They also run automatically on every push through GitHub Actions
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)).
 
 ---
@@ -48,7 +48,7 @@ database and refuse to run unless its name ends in `_test`.
    npm test
    ```
 
-You should see `# tests 51`, `# pass 51`, `# fail 0`.
+You should see `# tests 59`, `# pass 59`, `# fail 0`.
 
 ### Frontend tests
 
@@ -57,7 +57,7 @@ cd frontend
 npm test
 ```
 
-You should see `Tests 38 passed (38)`. No server or database is needed: the tests replace
+You should see `Tests 40 passed (40)`. No server or database is needed: the tests replace
 the API with a fake that returns whatever each test needs.
 
 ---
@@ -140,6 +140,14 @@ a countdown can be run instantly instead of waiting for it.
 | A40 | Security | Logged-in requests are not affected by the login limit |
 | A41 | Tests | The listening question is read aloud (spoken text, no placeholder audio file) |
 | A42 | Tests | Re-running setup-db repairs an older database that still has the placeholder clip |
+| A43 | Tests | Re-running setup-db adds missing test questions back without duplicating any |
+| A44 | Tests | There is at least one proficiency test for each of the 5 languages |
+| A45 | Demo data | `seed-demo` adds 12 learners with history and leaves real accounts alone |
+| A46 | Demo data | The showcase learner has a 7-day streak, the streak achievement and 6 tests on the dashboard |
+| A47 | Demo data | Running `seed-demo` again replaces the demo data instead of doubling it |
+| A48 | Demo data | `seed-demo -- --remove` deletes the demo learners and nothing else |
+| A49 | Analytics | Learners get 403; admin analytics return 28 days of activity, per-language pass rates, all six CEFR levels and most-missed questions without answers |
+| A50 | Analytics | With demo data: all 5 languages, 9+ learners active today, 4+ weeks of scores, 5 most-missed questions |
 
 ### Frontend tests — `frontend/src/tests/`
 
@@ -183,6 +191,8 @@ a countdown can be run instantly instead of waiting for it.
 | F36 | Proficiency test | "Finish test" submits only once, even if clicked twice |
 | F37 | Proficiency test | The listening announcement plays in English, at normal and slow speed |
 | F38 | Proficiency test | Without speech support, the listening question explains what to do |
+| F39 | Analytics | Shows the weekly numbers, per-language results, skills, most-missed questions and one bar per day |
+| F40 | Analytics | An empty platform shows friendly placeholders instead of crashing |
 
 ---
 

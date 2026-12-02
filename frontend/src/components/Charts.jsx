@@ -1,4 +1,37 @@
-// Two small hand-drawn charts. Plain SVG and divs, no charting library needed.
+// Small hand-drawn charts. Plain SVG and divs, no charting library needed.
+
+// Vertical bars, one per item, e.g. learners active on each day. Every `labelEvery`-th
+// label is printed underneath so 28 days still fit on a phone.
+export function ColumnChart({ items, labelEvery = 1 }) {
+  if (items.length === 0) {
+    return <p className="py-10 text-center text-sm text-slate-500">No activity yet.</p>;
+  }
+
+  const height = 160;
+  const max = Math.max(1, ...items.map((item) => item.value));
+
+  return (
+    <div>
+      <div className="flex items-end gap-1" style={{ height }}>
+        {items.map((item) => (
+          <div
+            key={item.label}
+            title={`${item.label}: ${item.value}`}
+            className="flex-1 rounded-t bg-brand-500"
+            style={{ height: `${(item.value / max) * 100}%`, minHeight: item.value > 0 ? 2 : 0 }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex gap-1 text-xs text-slate-500">
+        {items.map((item, i) => (
+          <span key={item.label} className="flex-1 whitespace-nowrap">
+            {i % labelEvery === 0 ? item.label : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function LineChart({ points }) {
   if (points.length === 0) {
@@ -25,9 +58,12 @@ export function LineChart({ points }) {
           <circle key={p.label} cx={p.x} cy={p.y} r="4" fill="#7c5cf0" />
         ))}
       </svg>
-      <div className="flex justify-between text-xs text-slate-500">
+      <div className="flex justify-between text-center text-xs text-slate-500">
         {points.map((p) => (
-          <span key={p.label}>{p.label}</span>
+          <span key={p.label}>
+            {p.label}
+            <span className="block font-semibold text-slate-700 dark:text-slate-200">{p.score}%</span>
+          </span>
         ))}
       </div>
     </div>

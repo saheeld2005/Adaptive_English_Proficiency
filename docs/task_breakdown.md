@@ -54,7 +54,7 @@ recorded for Members 2 and 3.
 | WP8 | Lesson content (16 lessons, 5 languages) | `backend/seed-lessons.js` | Member 1 | Done |
 | WP9 | System design and SDLC documentation | `docs/system_design.md`, `docs/diagrams/` | Member 1 | Done |
 | WP10 | CI and deployment plan | `.github/workflows/ci.yml`, `docs/deployment.md` | Member 1 | Done |
-| WP11 | Automated test suite (89 tests) and test plan | `backend/tests/`, `frontend/src/tests/`, `docs/testing.md` | Member 1 | Done |
+| WP11 | Automated test suite (99 tests) and test plan | `backend/tests/`, `frontend/src/tests/`, `docs/testing.md` | Member 1 | Done |
 | WP12 | Review III presentation | `LinguaPro_Review-III.pptx` | Member 1 | Done |
 | WP13 | Manual test checklist (microphone, speakers, phone) | `docs/testing.md` section 5 | Member 1 | Not started |
 | WP14 | Production deployment (Vercel, Render, Neon) | — | — | Not started |

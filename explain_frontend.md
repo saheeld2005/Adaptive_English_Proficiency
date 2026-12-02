@@ -48,7 +48,7 @@ frontend/src/
 │   ├── Layout.jsx          sidebar + top bar (streak/XP chip), wraps logged-in pages
 │   ├── ExercisePlayer.jsx  plays lesson and review exercises
 │   ├── TodayStats.jsx      streak, daily goal, XP and reviews due
-│   └── Charts.jsx          line chart and bar list, hand-drawn SVG
+│   └── Charts.jsx          line chart, bar list and column chart, hand-drawn
 └── pages/            one file per screen (14 files)
 ```
 
@@ -329,6 +329,7 @@ not catch — errors propagate to the form, which displays them.
   {/* Admin only */}
   <Route element={<Protected adminOnly><Layout /></Protected>}>
     <Route path="/admin" element={<AdminDashboard />} />
+    <Route path="/admin/analytics" element={<AdminAnalytics />} />
     <Route path="/admin/questions" element={<AdminQuestions />} />
   </Route>
 
@@ -1191,7 +1192,7 @@ heard. `canSpeak()` and `canListen()` let the player hide the buttons and show
 | `components/Layout.jsx` | ~154 | Sidebar, top bar, streak/XP chip, dark mode toggle |
 | `components/ExercisePlayer.jsx` | ~404 | Exercise player and session summary |
 | `components/TodayStats.jsx` | ~51 | Streak, daily goal, XP, reviews due |
-| `components/Charts.jsx` | ~57 | SVG line chart, bar list |
+| `components/Charts.jsx` | ~93 | SVG line chart, bar list, column chart |
 | `pages/Home.jsx` | ~104 | Landing page |
 | `pages/Login.jsx` / `Signup.jsx` | ~79 / ~92 | Auth forms |
 | `pages/Dashboard.jsx` | ~109 | Today row, cards, charts, recent attempts |
@@ -1205,6 +1206,7 @@ heard. `canSpeak()` and `canListen()` let the player hide the buttons and show
 | `pages/Profile.jsx` | ~151 | Account, daily goal, achievements, history |
 | `pages/AdminQuestions.jsx` | ~284 | Question bank CRUD for tests and lessons |
 | `pages/AdminDashboard.jsx` | ~83 | Platform stats, user list |
+| `pages/AdminAnalytics.jsx` | ~150 | Activity, score trend, per-language results, CEFR levels, most-missed questions |
 | `pages/NotFound.jsx` | ~11 | 404 page |
 
 See **[explain_backend.md](explain_backend.md)** for the Express and PostgreSQL side.

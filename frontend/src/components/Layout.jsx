@@ -13,6 +13,7 @@ import {
   Menu,
   Moon,
   Sun,
+  TrendingUp,
   Trophy,
   User,
   X,
@@ -32,6 +33,7 @@ const links = [
 
 const adminLinks = [
   { to: '/admin', label: 'Admin Stats', icon: BarChart3 },
+  { to: '/admin/analytics', label: 'Analytics', icon: TrendingUp },
   { to: '/admin/questions', label: 'Questions', icon: FileQuestion },
 ];
 

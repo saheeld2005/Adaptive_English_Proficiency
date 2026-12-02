@@ -74,8 +74,7 @@ You should see:
 ```
 Creating / updating tables...
 Adding sample users...
-Adding sample tests...
-Adding sample questions...
+Added 7 tests and 78 test questions.
 Adding lessons...
   16 lessons added.
 
@@ -86,8 +85,20 @@ You can log in with:
 ```
 
 > **Already had LinguaPro set up from Review II?** Just run `npm install` and
-> `npm run setup-db` again. It adds the new tables and lessons and keeps your existing
-> users and results.
+> `npm run setup-db` again. It adds the new tables, lessons, tests and test questions and
+> keeps your existing users and results. Running it twice never duplicates anything.
+
+**Optional, for a demo:** fill the app with 12 sample learners who have about four weeks
+of history (tests, lessons, XP, streaks), so the dashboard, leaderboards and admin
+statistics have something to show:
+
+```bash
+npm run seed-demo
+```
+
+Then log in as `aarav.mehta@demo.linguapro.com` / `demo1234` (7-day streak, 6 tests).
+Every demo learner uses the password `demo1234`. They all have `@demo.linguapro.com`
+addresses, and `npm run seed-demo -- --remove` deletes exactly those and nothing else.
 
 Start the server:
 
@@ -148,9 +159,9 @@ cd ../frontend
 npm test
 ```
 
-The backend shows `# pass 9` (unit tests) and the frontend `Tests 38 passed`.
+The backend shows `# pass 9` (unit tests) and the frontend `Tests 40 passed`.
 
-To also run the 42 API tests, create an empty database called `linguapro_test` and point
+To also run the 50 API tests, create an empty database called `linguapro_test` and point
 `TEST_DATABASE_URL` at it before `npm test` in `backend`. Step-by-step instructions and the
 full list of tests are in [docs/testing.md](docs/testing.md).
 

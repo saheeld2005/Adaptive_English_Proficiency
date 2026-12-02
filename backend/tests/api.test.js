@@ -293,11 +293,27 @@ describe('LinguaPro API', { skip }, () => {
 
     test('setup-db repairs an older database that still has the placeholder clip', async () => {
       const placeholder = 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Example.ogg';
-      await db.query("UPDATE questions SET audio_url = $1, speak_text = NULL WHERE section = 'Listening' AND test_id = 1", [placeholder]);
+      await db.query("UPDATE questions SET audio_url = $1, speak_text = NULL WHERE test_id = 1 AND prompt LIKE 'Listen to the announcement%'", [placeholder]);
       execFileSync(process.execPath, ['setup-db.js'], { cwd: BACKEND_DIR, env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: 'pipe' });
-      const { rows } = await db.query("SELECT audio_url, speak_text FROM questions WHERE section = 'Listening' AND test_id = 1");
+      const { rows } = await db.query("SELECT audio_url, speak_text FROM questions WHERE test_id = 1 AND prompt LIKE 'Listen to the announcement%'");
       assert.equal(rows[0].audio_url, null);
       assert.match(rows[0].speak_text, /nine fifty/);
+    });
+
+    test('setup-db adds missing test questions without duplicating any', async () => {
+      const countFor = async (testId) => Number((await db.query('SELECT COUNT(*) FROM questions WHERE test_id = $1', [testId])).rows[0].count);
+      const before = await countFor(3);
+      await db.query("DELETE FROM questions WHERE test_id = 3 AND section = 'Vocabulary'");
+      assert.ok(await countFor(3) < before);
+      execFileSync(process.execPath, ['setup-db.js'], { cwd: BACKEND_DIR, env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: 'pipe' });
+      execFileSync(process.execPath, ['setup-db.js'], { cwd: BACKEND_DIR, env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: 'pipe' });
+      assert.equal(await countFor(3), before);
+    });
+
+    test('there is a test for every language', async () => {
+      const res = await call('GET', '/tests');
+      assert.deepEqual([...new Set(res.data.map((t) => t.language))].sort(), ['English', 'French', 'German', 'Japanese', 'Spanish']);
+      assert.ok(res.data.every((t) => t.description));
     });
 
     test('all correct plus writing: passed, level matches the score', async () => {
@@ -325,12 +341,12 @@ describe('LinguaPro API', { skip }, () => {
       assert.deepEqual([res.data.score, res.data.cefr_level, res.data.status], [0, 'A1', 'failed']);
       const after = (await call('GET', '/progress', learner)).data;
       assert.equal(after.totalXp, before.totalXp + 10);          // 10 + 0/10
-      assert.equal(after.dueReviews, before.dueReviews + 3);     // 3 multiple-choice questions
+      const mcqCount = questions.filter((q) => q.section !== 'Writing').length;
+      assert.equal(after.dueReviews, before.dueReviews + mcqCount);  // every multiple-choice question
 
       // the listening question keeps its spoken announcement when it comes back for review
       const review = await call('GET', '/learn/review', learner);
-      const listening = review.data.exercises.find((e) => e.section === 'Listening');
-      assert.match(listening.speakText, /nine fifty/);
+      assert.ok(review.data.exercises.some((e) => /nine fifty/.test(e.speakText || '')));
     });
 
     test('history lists attempts and hides other users\' results', async () => {
@@ -418,6 +434,76 @@ describe('LinguaPro API', { skip }, () => {
       assert.equal(res.data.totalUsers, 4);
       assert.equal(res.data.totalAttempts, 2);
       assert.equal(res.data.passed, 1);
+    });
+
+    test('admin analytics sum up activity and results', async () => {
+      assert.equal((await call('GET', '/admin/analytics', learner)).status, 403);
+
+      const res = await call('GET', '/admin/analytics', admin);
+      assert.equal(res.status, 200);
+      const a = res.data;
+      assert.equal(a.thisWeek.testsTaken, 2);
+      assert.ok(a.thisWeek.activeLearners >= 1);
+      assert.equal(a.dailyActivity.length, 28);           // one entry per day, even empty ones
+      assert.ok(a.dailyActivity.at(-1).learners >= 1);   // today
+      assert.deepEqual(a.languages.map((l) => [l.language, l.attempts, l.passRate]), [['English', 2, 50]]);
+      assert.deepEqual(a.levels.map((l) => l.level), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+      const tested = (await db.query('SELECT COUNT(DISTINCT user_id) FROM attempts')).rows[0].count;
+      assert.equal(a.levels.reduce((sum, l) => sum + l.learners, 0), Number(tested));
+      assert.ok(a.skills.every((s) => typeof s.score === 'number'));
+      assert.ok(a.mostMissed.length >= 1);                // the all-wrong attempt queued mistakes
+      assert.equal(a.mostMissed[0].answer, undefined);    // never leaks answers
+    });
+  });
+
+  describe('demo data (npm run seed-demo)', () => {
+    const runDemo = (...args) => execFileSync(process.execPath, ['seed-demo.js', ...args], {
+      cwd: BACKEND_DIR, env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: 'pipe',
+    });
+    const demoCount = async () => Number((await db.query("SELECT COUNT(*) FROM users WHERE email LIKE '%@demo.linguapro.com'")).rows[0].count);
+    const realCount = async () => Number((await db.query("SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@demo.linguapro.com'")).rows[0].count);
+    let realUsers;
+
+    test('adds 12 learners with history, without touching real accounts', async () => {
+      realUsers = await realCount();
+      runDemo();
+      assert.equal(await demoCount(), 12);
+      assert.equal(await realCount(), realUsers);
+      const { rows } = await db.query("SELECT COUNT(*) FROM attempts a JOIN users u ON u.id = a.user_id WHERE u.email LIKE '%@demo.linguapro.com'");
+      assert.ok(Number(rows[0].count) >= 30);
+    });
+
+    test('the showcase learner has a 7-day streak and 6 tests', async () => {
+      const login = await call('POST', '/auth/login', null, { email: 'aarav.mehta@demo.linguapro.com', password: 'demo1234' });
+      const progress = await call('GET', '/progress', login.data.token);
+      assert.equal(progress.data.streak, 7);
+      assert.ok(progress.data.achievements.find((a) => a.id === 'streak-7').unlocked);
+      const dashboard = await call('GET', '/dashboard', login.data.token);
+      assert.equal(dashboard.data.testsCompleted, 6);
+      assert.ok(dashboard.data.skillScores.length >= 3);
+    });
+
+    test('running it again replaces the demo data instead of doubling it', async () => {
+      runDemo();
+      assert.equal(await demoCount(), 12);
+      const weekly = await call('GET', '/leaderboard/weekly');
+      assert.equal(weekly.data.length, 10);
+    });
+
+    test('analytics are filled in by the demo data', async () => {
+      const { data } = await call('GET', '/admin/analytics', admin);
+      assert.equal(data.languages.length, 5);
+      assert.ok(data.dailyActivity.at(-1).learners >= 9);  // 9 demo learners have a streak ending today
+      assert.ok(data.dailyActivity.filter((d) => d.learners > 0).length >= 20);
+      assert.ok(data.weeklyScores.length >= 4);
+      assert.ok(data.skills.some((s) => s.skill === 'Listening'));
+      assert.equal(data.mostMissed.length, 5);
+    });
+
+    test('--remove deletes the demo learners and nothing else', async () => {
+      runDemo('--remove');
+      assert.equal(await demoCount(), 0);
+      assert.equal(await realCount(), realUsers);
     });
   });
 

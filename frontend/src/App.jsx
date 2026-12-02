@@ -17,6 +17,7 @@ import Review from './pages/Review';
 import Profile from './pages/Profile';
 import AdminQuestions from './pages/AdminQuestions';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminAnalytics from './pages/AdminAnalytics';
 import NotFound from './pages/NotFound';
 
 // Sends visitors to the login page if they are not signed in.
@@ -71,6 +72,7 @@ export default function App() {
         }
       >
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/analytics" element={<AdminAnalytics />} />
         <Route path="/admin/questions" element={<AdminQuestions />} />
       </Route>
 

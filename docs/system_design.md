@@ -60,7 +60,7 @@ flowchart LR
 |---|---|
 | 1 — Review I | Problem statement, requirements, technology choice, initial design and prototype |
 | 2 — Review II | Assessment platform: accounts (JWT), timed tests, automatic scoring, CEFR estimate, dashboards, admin question bank, dark mode |
-| 3 — Review III | Learning platform: learning path, interactive exercises, listening and speaking, XP / streaks / league / achievements, spaced-repetition review, 89 automated tests, CI, deployment plan |
+| 3 — Review III | Learning platform: learning path, interactive exercises, listening and speaking, XP / streaks / league / achievements, spaced-repetition review, 99 automated tests, CI, deployment plan |
 
 > Adjust the Iteration 1 row if your first review covered different material.
 
@@ -71,7 +71,7 @@ flowchart LR
 | Requirements | Functional and non-functional requirements (section 2) | this document |
 | Design | Architecture, data model, DFDs, use cases, sequences | this document, `backend/schema.sql` |
 | Implementation | React frontend, Express API, PostgreSQL schema | `frontend/`, `backend/` |
-| Testing | 89 automated tests (unit, API, frontend) + manual checklist | `backend/tests/`, `frontend/src/tests/`, `docs/testing.md` |
+| Testing | 99 automated tests (unit, API, frontend) + manual checklist | `backend/tests/`, `frontend/src/tests/`, `docs/testing.md` |
 | Deployment | Hosting plan and CI pipeline | `docs/deployment.md`, `.github/workflows/ci.yml` |
 | Maintenance | Idempotent schema upgrades; future roadmap | `npm run setup-db`, `docs/features.md` |
 

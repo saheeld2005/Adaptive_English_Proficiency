@@ -197,16 +197,38 @@ This is the core idea behind spaced repetition, which apps like Duolingo and Ank
 
 ---
 
+## Admin analytics
+
+Added for the final review: a separate **Analytics** page for admins
+([`AdminAnalytics.jsx`](../frontend/src/pages/AdminAnalytics.jsx)), fed by one endpoint,
+`GET /api/admin/analytics` in [`routes/stats.js`](../backend/routes/stats.js). Every
+number is calculated live with SQL from the tables that already exist. Nothing extra is stored.
+
+| Panel | Where the numbers come from |
+|---|---|
+| Last 7 days: active learners, XP, lessons, tests | `xp_events`, `lesson_progress`, `attempts` |
+| Daily active learners (28 days) | distinct users in `xp_events` per day; `generate_series` fills days with no activity with 0 |
+| Average test score per week | `AVG(score)` grouped by `date_trunc('week', completed_at)` |
+| Average score per skill | `jsonb_each_text(section_scores)` turns each attempt's section scores into rows |
+| Results per language | attempts joined to tests: learners, tests, average score, pass rate |
+| Learners by CEFR level | each learner's latest attempt (`DISTINCT ON (user_id)`) |
+| Most-missed questions | questions in the most learners' review queues (`review_items`) |
+
+The charts are drawn by hand with divs and SVG, like the rest of the app (no chart library).
+To see the page with realistic numbers, run `npm run seed-demo` and log in as the admin.
+
+---
+
 ## Testing
 
-89 automated tests. The full list, how to run them and a manual checklist are in
+99 automated tests. The full list, how to run them and a manual checklist are in
 [testing.md](testing.md).
 
 | Level | What | How to run |
 |---|---|---|
 | Unit | 9 tests for the grading, Leitner, streak, XP and achievement rules | `cd backend && npm test` |
-| API | 42 tests against a real PostgreSQL test database, including the 403s, answer protection and rate limit | `npm test` with `TEST_DATABASE_URL` set |
-| Frontend | 38 component tests: exercise player, pages, route guards, countdown auto-submit | `cd frontend && npm test` |
+| API | 50 tests against a real PostgreSQL test database, including the 403s, answer protection and rate limit | `npm test` with `TEST_DATABASE_URL` set |
+| Frontend | 40 component tests: exercise player, pages, route guards, countdown auto-submit | `cd frontend && npm test` |
 | CI | All of the above + production build on every push | `.github/workflows/ci.yml` |
 
 During development the whole app was also driven end to end in headless Chrome (a full

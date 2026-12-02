@@ -825,6 +825,25 @@ Without `Number()`, `"5" + 1` would give `"51"`. (In `routes/stats.js` the
 leaderboard's `tests_completed` is left as a string because it is only ever
 displayed, never used in arithmetic.)
 
+### `GET /api/admin/analytics`
+
+The admin Analytics page needs about seven numbers and lists, so this route runs seven small
+queries and returns them in one object. Two PostgreSQL tricks are worth knowing:
+
+```sql
+-- one row for every one of the last 28 days, even days nobody practised
+FROM generate_series(CURRENT_DATE - 27, CURRENT_DATE, INTERVAL '1 day') AS d
+LEFT JOIN xp_events x ON x.created_at::date = d::date
+
+-- turn {"Reading": 80, "Grammar": 60} into rows, so AVG works per skill
+FROM attempts a, jsonb_each_text(a.section_scores) s
+```
+
+`DISTINCT ON (user_id) ... ORDER BY user_id, completed_at DESC` keeps only each learner's
+latest attempt, which gives the "learners by CEFR level" chart. The most-missed questions
+come from `review_items`: a question sits in a learner's review queue only after they
+answered it wrong. The route sends prompts, never answers.
+
 ---
 
 ## 10. `schema.sql` and `setup-db.js` — the database
@@ -888,19 +907,30 @@ It reads the SQL file as text and executes it. Every statement uses
 is harmless, and running it on an older database **upgrades** it by adding only what
 is missing.
 
-It then seeds each part only if its table is empty:
+It then fills in the sample data, adding only what is missing:
 
 ```js
-const [testCount] = await query('SELECT COUNT(*) AS count FROM tests');
-if (Number(testCount.count) === 0) await seedTests();     // users, tests, questions
-
-const [unitCount] = await query('SELECT COUNT(*) AS count FROM units');
+if (freshInstall) await seedUsers();                      // admin + student, only on an empty DB
+await syncTests();                                        // from seed-tests.js
 if (Number(unitCount.count) === 0) await seedLessons();   // from seed-lessons.js
 ```
 
+`syncTests()` looks each test up by its title and each question by its test and prompt,
+and inserts only the ones that are not there yet. So the 7 tests and 78 questions in
+`seed-tests.js` can be added to an older database that only had the first 3 tests.
+
 This makes the script **idempotent**: safe to run repeatedly without creating
-duplicates. Checking the two parts separately is what lets a Review-II database pick
-up the new lessons while keeping its existing users and results.
+duplicates. Checking each part separately is what lets an older database pick up new
+lessons and test questions while keeping its existing users and results.
+
+### `seed-demo.js` (optional)
+
+`npm run seed-demo` adds 12 sample learners (`...@demo.linguapro.com`, password
+`demo1234`) with about four weeks of history: completed lessons, test attempts that slowly
+improve, XP on many days, a streak ending today and a few review items. It uses a seeded
+random generator, so every run produces the same data. It first deletes any earlier demo
+learners (their rows go too, thanks to `ON DELETE CASCADE`), so running it twice never
+doubles anything, and `npm run seed-demo -- --remove` only deletes them.
 
 Finally `await pool.end()` closes the pool so the Node process exits. Without it
 the script would hang with open connections.
@@ -997,6 +1027,8 @@ This section only shows where they live in the backend and how the files divide 
 | `routes/learn.js` | `/api/learn/...`: learning path, lessons, instant answer check, lesson completion, review sessions |
 | `routes/stats.js` | adds `/api/progress`, `/api/progress/goal`, `/api/leaderboard/weekly` |
 | `seed-lessons.js` | the course content: 16 lessons in 5 languages |
+| `seed-tests.js` | the proficiency tests: 7 tests, 78 questions, all 5 languages |
+| `seed-demo.js` | optional demo learners with four weeks of history (`npm run seed-demo`) |
 | `tests/learning.test.js` | unit tests for `learning.js`, run with `npm test` |
 
 **Why split `learning.js` from `progress.js`?** `db.js` stops the process if
@@ -1024,10 +1056,12 @@ change the result.
 | `routes/learn.js`       | ~243  | path, lessons, check, complete, review           |
 | `routes/tests.js`       | ~191  | tests, questions, submit, scoring                |
 | `routes/questions.js`   | ~121  | admin CRUD on questions and exercises            |
-| `routes/stats.js`       | ~125  | dashboard, progress, leaderboards, admin stats   |
+| `routes/stats.js`       | ~227  | dashboard, progress, leaderboards, admin stats + analytics |
 | `schema.sql`            | ~103  | table definitions                                |
-| `setup-db.js`           | ~225  | create / upgrade tables + insert sample data     |
+| `setup-db.js`           | ~147  | create / upgrade tables + insert sample data     |
 | `seed-lessons.js`       | ~254  | lesson content                                   |
+| `seed-tests.js`         | ~202  | 7 proficiency tests, 78 questions                |
+| `seed-demo.js`          | ~161  | optional demo learners with history              |
 | `tests/learning.test.js`| ~97   | unit tests                                       |
 
 See **[explain_frontend.md](explain_frontend.md)** for the React side.

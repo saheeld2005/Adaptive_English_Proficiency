@@ -59,6 +59,7 @@ describe('route protection', () => {
     useAuth.mockReturnValue({ user: admin, loading: false, logout: vi.fn() });
     renderApp('/dashboard');
     expect(screen.getByRole('link', { name: /Admin Stats/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Analytics/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Questions/ })).toBeTruthy();
   });
 

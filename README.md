@@ -72,6 +72,8 @@ linguapro-simplified/
 │   ├── schema.sql          <- CREATE TABLE statements (safe to re-run)
 │   ├── setup-db.js         <- creates/updates the tables and inserts sample data
 │   ├── seed-lessons.js     <- lesson content for all 5 languages
+│   ├── seed-tests.js       <- 7 proficiency tests (78 questions) in all 5 languages
+│   ├── seed-demo.js        <- optional demo learners with 4 weeks of history
 │   ├── tests/              <- unit + API tests (npm test)
 │   └── routes/
 │       ├── auth.js         <- register, login, current user
@@ -97,13 +99,13 @@ linguapro-simplified/
         │   ├── Layout.jsx          <- sidebar, top bar, streak/XP chip, dark mode
         │   ├── ExercisePlayer.jsx  <- plays lesson and review exercises
         │   ├── TodayStats.jsx      <- streak, daily goal, XP, reviews due
-        │   └── Charts.jsx          <- simple SVG line chart and bar list
+        │   └── Charts.jsx          <- simple SVG line chart, bar list and column chart
         └── pages/          <- one file per screen
             ├── Home.jsx           Login.jsx        Signup.jsx
             ├── Dashboard.jsx      Learn.jsx        Lesson.jsx
             ├── Review.jsx         Tests.jsx        TakeTest.jsx
             ├── Result.jsx         Leaderboard.jsx  Profile.jsx
-            ├── AdminDashboard.jsx AdminQuestions.jsx
+            ├── AdminDashboard.jsx AdminQuestions.jsx AdminAnalytics.jsx
             └── NotFound.jsx
 ```
 
@@ -158,6 +160,7 @@ The full definitions are in [`backend/schema.sql`](backend/schema.sql); the ER d
 | PUT    | `/api/questions/:id`                 | Admin          | Edit it                                       |
 | DELETE | `/api/questions/:id`                 | Admin          | Delete it                                     |
 | GET    | `/api/admin/stats`                   | Admin          | Users, questions, pass/fail counts            |
+| GET    | `/api/admin/analytics`               | Admin          | Activity, score trends, per-language results  |
 
 ---
 
@@ -218,7 +221,7 @@ wrong theme on reload.
 
 ## Testing
 
-89 automated tests: 9 unit tests, 42 API tests against a real test database, and 38
+99 automated tests: 9 unit tests, 50 API tests against a real test database, and 40
 frontend component tests.
 
 ```bash
@@ -243,6 +246,11 @@ Created by `npm run setup-db`:
 | ------- | ------------------------- | ------------ |
 | Admin   | admin@linguapro.com       | `admin123`   |
 | Student | student@linguapro.com     | `student123` |
+
+For a demo, `npm run seed-demo` adds 12 sample learners with about four weeks of tests,
+lessons, XP and streaks, so the dashboard, charts, leaderboards and admin statistics are
+filled in. Log in as `aarav.mehta@demo.linguapro.com` / `demo1234` (7-day streak, 6 tests).
+Remove them again with `npm run seed-demo -- --remove`.
 
 ---
 
@@ -270,6 +278,7 @@ Created by `npm run setup-db`:
 - Leaderboards: weekly XP league and best test scores
 - Admin question bank for tests and lessons, with filters and full create / edit / delete
 - Admin statistics page with user list and pass/fail rate
+- Admin analytics: daily active learners, weekly score trend, results per language, CEFR levels, weakest skills and most-missed questions
 - Dark and light mode, responsive down to mobile widths
 
 ## Not implemented yet

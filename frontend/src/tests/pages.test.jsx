@@ -8,6 +8,7 @@ import Learn from '../pages/Learn';
 import Lesson from '../pages/Lesson';
 import Review from '../pages/Review';
 import Leaderboard from '../pages/Leaderboard';
+import AdminAnalytics from '../pages/AdminAnalytics';
 import { Route, Routes } from 'react-router-dom';
 
 // Opt in to React Router v7 behaviour, which also silences its upgrade warnings.
@@ -177,5 +178,42 @@ describe('Leaderboard', () => {
     renderAt('/leaderboard', '/leaderboard', <Leaderboard />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Best test scores' }));
     expect(await screen.findByText('88%')).toBeTruthy();
+  });
+});
+
+describe('AdminAnalytics', () => {
+  const analytics = {
+    thisWeek: { activeLearners: 9, xp: 1450, lessonsCompleted: 6, testsTaken: 11 },
+    dailyActivity: Array.from({ length: 28 }, (_, i) => ({ label: 'Day ' + (i + 1), learners: i % 5, xp: i * 10 })),
+    weeklyScores: [{ label: 'Nov 9', score: 55, attempts: 4 }, { label: 'Nov 16', score: 63, attempts: 6 }],
+    languages: [{ language: 'Spanish', attempts: 12, learners: 4, averageScore: 66, passRate: 83 }],
+    levels: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level, i) => ({ level, learners: i })),
+    skills: [{ skill: 'Listening', score: 48 }, { skill: 'Grammar', score: 71 }],
+    mostMissed: [{ id: 7, prompt: 'Que significa "la biblioteca"?', section: 'Vocabulary', language: 'Spanish', learners: 3 }],
+  };
+
+  test('shows the weekly numbers, per-language results and most-missed questions', async () => {
+    api.get.mockResolvedValue(analytics);
+    renderAt('/admin/analytics', '/admin/analytics', <AdminAnalytics />);
+    expect(await screen.findByText('1450')).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/admin/analytics');
+    expect(screen.getByText('Spanish')).toBeTruthy();
+    expect(screen.getByText('83%')).toBeTruthy();
+    expect(screen.getByText('Listening')).toBeTruthy();
+    expect(screen.getByText('Que significa "la biblioteca"?')).toBeTruthy();
+    expect(screen.getByText('3 learners')).toBeTruthy();
+    expect(screen.getByTitle('Day 28: 2')).toBeTruthy(); // one bar per day
+  });
+
+  test('an empty platform shows friendly placeholders instead of crashing', async () => {
+    api.get.mockResolvedValue({
+      ...analytics,
+      thisWeek: { activeLearners: 0, xp: 0, lessonsCompleted: 0, testsTaken: 0 },
+      weeklyScores: [], languages: [], skills: [], mostMissed: [],
+    });
+    renderAt('/admin/analytics', '/admin/analytics', <AdminAnalytics />);
+    expect(await screen.findByText('No tests taken yet.')).toBeTruthy();
+    expect(screen.getByText('No mistakes recorded yet.')).toBeTruthy();
+    expect(screen.getByText('No scores yet.')).toBeTruthy();
   });
 });
